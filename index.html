@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Tracker: free bike parts and ride mileage tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="The Tracker is a free bike maintenance tracker. Log your rides, see when to replace your chain, tyres and brake pads, map your routes and find hard-to-get parts.">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#0f6b6b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The Tracker: free bike parts and ride mileage tracker">
+<meta property="og:description" content="Log your rides and see when your chain, tyres and brake pads need replacing. Free, and your data stays on your device.">
+<!-- Paste your Google Search Console verification tag here -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"The Tracker","description":"A free bike maintenance tracker for logging rides and knowing when to replace parts.","applicationCategory":"SportsApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e8ece9;--surface:#f7f9f7;--ink:#1b2a29;--muted:#5d6e6c;--line:#c5cfcb;
+  --ok:#0f6b6b;--warn:#b87800;--bad:#b3261e;--track:#d6ddd9;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#121b1a;--surface:#1b2827;--ink:#e6efed;--muted:#92a5a2;--line:#2d3f3d;--ok:#4cc2bd;--warn:#e8b13a;--bad:#ff7b72;--track:#2a3a38;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#121b1a;--surface:#1b2827;--ink:#e6efed;--muted:#92a5a2;--line:#2d3f3d;--ok:#4cc2bd;--warn:#e8b13a;--bad:#ff7b72;--track:#2a3a38;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 48px}
+h1{font:700 2.2rem/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+.total{display:flex;align-items:baseline;gap:8px;margin-bottom:16px}
+.total b{font:700 3.4rem/1 "Barlow Condensed","Arial Narrow",sans-serif}
+.total span{color:var(--muted)}
+form.log{display:flex;gap:8px;margin-bottom:28px;max-width:560px}
+input{font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:6px;padding:10px 12px;min-width:0}
+input:focus,button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+form.log input{flex:1}
+button{font:600 1rem Barlow,system-ui,sans-serif;border:0;border-radius:6px;padding:10px 16px;background:var(--ok);color:#fff;cursor:pointer}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button{color:#0b1514}}
+:root[data-theme="dark"] button{color:#0b1514}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);padding:6px 12px;font-size:.9rem}
+button.link{background:none;color:var(--muted);padding:6px 0;font-weight:500;font-size:.85rem;text-decoration:underline}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.ghost{color:var(--ink)}:root:not([data-theme="light"]) button.link{color:var(--muted)}}
+:root[data-theme="dark"] button.ghost{color:var(--ink)}:root[data-theme="dark"] button.link{color:var(--muted)}
+h2{font:700 1.4rem "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 8px}
+.part{background:var(--surface);border:1.5px solid var(--line);border-radius:6px;padding:14px;margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.name{font-weight:600;font-size:1.1rem}
+.status{font-size:.9rem;font-weight:600}
+.bi{width:100%;margin-top:6px;padding:6px 10px;font-size:.9rem}
+.set{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:.9rem}
+.set input{width:90px;padding:4px 8px}
+.sug{margin-top:8px}.sug:empty{display:none}
+.bar{height:14px;background:var(--track);border-radius:3px;margin:10px 0 6px;position:relative;overflow:hidden}
+.fill{height:100%;border-radius:3px}
+.bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 9.2%,var(--surface) 9.2% 10%);opacity:.7}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.9rem;gap:8px;flex-wrap:wrap}
+.acts{display:flex;gap:12px;align-items:center;margin-top:8px}
+details{margin-top:24px}
+summary{cursor:pointer;font-weight:600}
+.add{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.add input{flex:1 1 130px}
+ul{list-style:none;padding:0;margin:12px 0 0;color:var(--muted)}
+li{padding:4px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.note{color:var(--muted);font-size:.85rem;margin-top:24px}
+#parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+#parts .part{margin-bottom:0}
+.maptools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.maptools label{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:.9rem}
+.maptools input[type=color]{padding:0;width:40px;height:32px}
+.maptools input[type=file]{max-width:210px;font-size:.85rem}
+#map{display:block;width:100%;height:440px;border:1.5px solid var(--line);border-radius:6px;background:#eef2ef;touch-action:none;cursor:grab}
+@media (max-width:600px){#map{height:340px}}
+.dz{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:22px 16px;margin-bottom:10px;border:2px dashed var(--ok);border-radius:8px;background:var(--surface);cursor:pointer}
+.dz b{font:700 1.3rem "Barlow Condensed","Arial Narrow",sans-serif}
+.dz span{color:var(--muted)}
+.dz.over{background:var(--track)}
+.dz:focus-within{outline:2px solid var(--ok);outline-offset:2px}
+.dz input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#help{margin:0 0 14px}
+#help ol{padding-left:20px;margin:8px 0}
+#help li{display:list-item;border:0;padding:2px 0}
+#help p{margin:8px 0}
+.rmpanel{display:flex;gap:8px;flex-wrap:wrap;max-width:560px;margin:-14px 0 24px}
+.rmpanel[hidden]{display:none}
+.look{display:flex;gap:8px;margin-top:12px;max-width:560px}
+.look input{flex:1}
+#qres .rc{background:var(--surface);border:1.5px solid var(--line);border-radius:6px;padding:14px;margin:12px 0;max-width:640px}
+.rc h3{font:700 1.25rem "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 4px}
+.rc p{margin:8px 0}
+.rc ul{list-style:disc;padding-left:18px;color:var(--ink);margin:8px 0}
+.rc li{display:list-item;border:0;padding:3px 0}
+.rc a{color:var(--ok)}
+.rc .srcs{color:var(--muted);font-size:.85rem}
+.rc .note2{font-weight:600;color:var(--warn)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.top{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.panel{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:min(360px,100%);max-height:75vh;overflow:auto;background:var(--surface);border:1.5px solid var(--line);border-radius:8px;padding:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.panel[hidden]{display:none}
+.panel label{display:block;margin:10px 0 4px;color:var(--muted);font-size:.9rem}
+.panel input[type=text],.panel select,.panel textarea{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px}
+.panel textarea{height:80px;font-size:.8rem;resize:vertical}
+.panel input[type=color]{width:48px;height:34px;padding:0}
+.panel hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.panel .hint{color:var(--muted);font-size:.85rem;margin:6px 0}
+.row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+#gear{width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--ink);border:1.5px solid var(--line);flex:none}
+#gear svg{transition:transform .3s}#gear:hover svg,#gear[aria-expanded=true] svg{transform:rotate(60deg)}
+.tabs{display:flex;gap:4px;align-items:flex-end;overflow-x:auto;margin:0 0 16px;border-bottom:1.5px solid var(--line)}
+#tabs button.tab{flex:none;border-radius:8px 8px 0 0;background:var(--track);color:var(--ink);border:1.5px solid var(--line);border-bottom:0;padding:8px 14px;font-weight:500}
+#tabs button.tab[aria-selected=true]{background:var(--surface);font-weight:700;box-shadow:inset 0 3px 0 var(--ok)}
+#tabs input{flex:none;width:150px;padding:6px 10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px;z-index:50}
+.modal[hidden]{display:none}
+.modal .card{background:var(--surface);border-radius:10px;padding:20px;max-width:420px;width:100%;max-height:90vh;overflow:auto}
+.modal label{display:block;margin:12px 0 4px;color:var(--muted);font-size:.9rem}
+.modal input{width:100%}
+#dupBox{background:var(--surface);border:1.5px solid var(--warn);border-radius:6px;padding:14px;margin:12px 0;max-width:640px}
+#dupBox[hidden]{display:none}
+#addMsg{color:var(--muted);font-size:.9rem;margin:6px 0}
+button,input,select{touch-action:manipulation}
+.alert{background:var(--surface);border:1.5px solid var(--warn);border-left-width:6px;border-radius:6px;padding:10px 12px;margin:0 0 12px;font-weight:600}
+.alert[hidden]{display:none}
+#logMsg{color:var(--muted);margin:-14px 0 18px;min-height:1.5em}
+#map.lock{touch-action:auto}
+#finder label{display:block;margin:10px 0 4px;color:var(--muted);font-size:.9rem}
+#finder select{font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:6px;padding:10px 12px;min-width:200px}
+#finder .hint{color:var(--muted);font-size:.9rem;margin:8px 0;max-width:640px}
+#finder h3{font:700 1.15rem "Barlow Condensed","Arial Narrow",sans-serif;margin:18px 0 0}
+.shops{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.shop{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);text-decoration:none;font-weight:600}
+.shop:hover{border-color:var(--ok)}
+.lk{display:flex;gap:12px;background:var(--surface);border:1.5px solid var(--line);border-radius:6px;padding:10px;margin:8px 0;max-width:720px}
+.lk img,.lk .ph{width:72px;height:72px;border-radius:6px;flex:none;background:var(--track)}
+.lk img{object-fit:cover}
+.lk .ph{display:grid;place-items:center;color:var(--muted);font-size:.7rem}
+.lk .lkb{min-width:0;flex:1}
+.lk h4{margin:0;font-size:1rem;overflow-wrap:anywhere}
+.lk p{margin:2px 0;color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.lk .row2{margin-top:6px}
+.lk .shop{min-height:36px;padding:4px 12px}
+#links .hint{color:var(--muted);font-size:.9rem;margin:8px 0;max-width:640px}
+#links .fileb{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.9rem;flex:1 1 100%}
+#links .fileb input{flex:1 1 auto;font-size:.85rem}
+@media (hover:hover) and (pointer:fine){#mlock{display:none}}
+@media (hover:none){.dragtxt{display:none}}
+@media (max-width:600px){
+  main{padding:16px 12px 40px}
+  h1{font-size:1.8rem}
+  .total b{font-size:2.8rem}
+  input,select,textarea{font-size:16px!important}
+  button{min-height:44px}
+  button.link{min-height:44px;padding:10px 4px}
+  form.log{flex-wrap:wrap}
+  form.log input{flex:1 1 100%}
+  form.log button{flex:1}
+  .add input,.look input{flex:1 1 100%}
+  .look{flex-wrap:wrap}
+  .acts{flex-wrap:wrap}
+  .panel{position:fixed;left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;max-height:80vh;z-index:40}
+}
+.rmpanel select{flex:1 1 220px;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:6px;padding:10px 12px;min-width:0}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1 id="title">The Tracker</h1>
+    <button type="button" class="gear" id="gear" aria-label="Settings" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
+    <div class="panel" id="panel" hidden>
+      <b>Your profile</b>
+      <label for="pfName">Your name</label>
+      <input id="pfName" type="text" maxlength="30" placeholder="Optional">
+      <label for="pfBike">Bike name</label>
+      <input id="pfBike" type="text" maxlength="40" placeholder="e.g. Road bike">
+      <button type="button" class="ghost" id="delBike" style="margin-top:8px">Delete this bike</button>
+      <label for="pfTheme">Appearance</label>
+      <select id="pfTheme"><option value="auto">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select>
+      <label for="pfAccent">Accent colour</label>
+      <div class="row2"><input id="pfAccent" type="color" value="#0f6b6b"><button type="button" class="ghost" id="pfAccentReset">Reset</button></div>
+      <hr>
+      <b>Backup</b>
+      <p class="hint">Show the backup, copy the text somewhere safe (a notes app works), and paste it back here to restore on any device.</p>
+      <textarea id="bkText" aria-label="Backup text"></textarea>
+      <div class="row2"><button type="button" class="ghost" id="bkShow">Show backup</button><button type="button" class="ghost" id="bkRestore">Restore from text</button></div>
+      <p class="hint" id="bkMsg"></p>
+      <hr>
+      <button type="button" class="ghost" id="wipe">Erase all my data</button>
+      <p class="hint">There are no passwords or logins on this page. Your profile and data are saved in this browser, on this device only.</p>
+      <button type="button" id="closePanel" style="margin-top:8px;width:100%">Done</button>
+    </div>
+  </div>
+  <p class="sub" id="sub">Log each ride and see which parts are due for replacement.</p>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Your bikes"></div>
+  <div class="total"><b id="total">0</b><span>km logged in total</span></div>
+  <form class="log" id="logForm">
+    <input id="km" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Ride distance in km" aria-label="Ride distance in km" required>
+    <button type="submit">Log ride</button>
+    <button type="button" class="ghost" id="rmBtn">Remove ride</button>
+  </form>
+  <div class="rmpanel" id="rmPanel" hidden>
+    <select id="rmSel" aria-label="Choose a ride to remove"></select>
+    <button type="button" id="rmGo">Remove</button>
+    <button type="button" class="ghost" id="rmCancel">Cancel</button>
+  </div>
+  <p class="alert" id="alert" hidden></p>
+  <p id="logMsg" aria-live="polite"></p>
+  <h2>Parts</h2>
+  <div id="parts"></div>
+  <details id="addbox" open>
+    <summary>Add a part or look one up</summary>
+    <div class="look">
+      <input id="q" placeholder="Search a part, e.g. Continental GP 5000" aria-label="Search for a part">
+      <button type="button" id="qgo">Look up</button>
+    </div>
+    <div id="qres"></div>
+    <div id="dupBox" hidden></div>
+    <p id="addMsg"></p>
+    <form class="add" id="addForm">
+      <input id="pname" placeholder="Part name" aria-label="Part name" required>
+      <input id="pbrand" placeholder="Brand / model (optional)" aria-label="Brand or model">
+      <input id="pint" type="number" min="1" inputmode="numeric" placeholder="Replace every (km)" aria-label="Replace every (km)" required>
+      <button type="submit">Add part</button>
+    </form>
+  </details>
+  <details id="finder">
+    <summary>Find a hard-to-get part</summary>
+    <p class="hint">Rare parts are often only sold on marketplaces like Shopee or Pinduoduo. Type the part, pick your country, then tap a shop to open its search in a new tab. These are plain search links, so this page can’t show product pictures or prices itself.</p>
+    <div class="look"><input id="fq" placeholder="e.g. KMC 11-speed chain" aria-label="Part to find"></div>
+    <label for="freg">Your country</label>
+    <select id="freg"><option value="sg">Singapore</option><option value="my">Malaysia</option><option value="id">Indonesia</option><option value="th">Thailand</option><option value="ph">Philippines</option><option value="vn">Vietnam</option><option value="tw">Taiwan</option><option value="other">Somewhere else</option></select>
+    <div class="shops" id="shops"></div>
+    <p class="hint">Tip: Pinduoduo and Taobao have far more listings when you search in Chinese. Common words: 链条 (chain), 外胎 (tyre), 卡式飞轮 (cassette), 刹车片 (brake pads), 把带 (bar tape). Both often ask you to log in.</p>
+    <h3>Search with a photo</h3>
+    <p class="hint">If you only have a picture of the part, a web page can’t search by image for you. Use Google Lens below, or the camera icon in the search bar of the Shopee, Taobao or Pinduoduo app if it shows one.</p>
+    <div class="shops" id="photoShops"></div>
+  </details>
+  <details id="links">
+    <summary>Saved product links</summary>
+    <p class="hint">Found a part on Shopee, Pinduoduo or anywhere else? Paste the link, or the whole share text from the app, to save it here. Add a photo or screenshot if you like, then search your saved list any time.</p>
+    <form class="add" id="lkForm">
+      <input id="lkUrl" placeholder="Paste a product link" aria-label="Product link" required>
+      <input id="lkName" placeholder="Name, e.g. KMC X11 chain" aria-label="Name">
+      <input id="lkPrice" placeholder="Price (optional)" aria-label="Price">
+      <input id="lkNote" placeholder="Note (optional)" aria-label="Note">
+      <label class="fileb">Photo (optional) <input id="lkPhoto" type="file" accept="image/*"></label>
+      <button type="submit">Save link</button>
+    </form>
+    <p class="hint" id="lkMsg" aria-live="polite"></p>
+    <div class="look"><input id="lkSearch" placeholder="Search your saved links" aria-label="Search saved links"></div>
+    <div id="lkList"></div>
+  </details>
+  <h2 style="margin-top:32px">Ride map</h2>
+  <label class="dz" id="dz"><input type="file" id="gpx" multiple><b>Add your rides to the map</b><span>Tap here to choose your ride files<span class="dragtxt">, or drag them onto this box</span></span></label>
+  <details id="help">
+    <summary>How do I get my ride file?</summary>
+    <p><b>Strava</b> (on a laptop, or in your phone’s browser):</p>
+    <ol>
+      <li>Go to strava.com and log in.</li>
+      <li>Open a ride from your activity list.</li>
+      <li>Click the three dots (…) next to the title and choose <b>Export GPX</b>.</li>
+      <li>Come back here and tap the box above to pick the file you just downloaded.</li>
+    </ol>
+    <p><b>Garmin Connect:</b> go to connect.garmin.com, open the ride, click the gear icon and choose <b>Export to GPX</b>.</p>
+    <p>Phone tip: the Strava and Garmin apps may not show this option, so open the website in your phone’s browser and choose “Request desktop site”.</p>
+    <p>Why not a screenshot? A screenshot is only a picture, with no location in it, so it can’t be placed on the map.</p>
+  </details>
+  <div class="maptools">
+    <label>Line colour <input type="color" id="mapcol" value="#0f6b6b"></label>
+    
+    <button type="button" class="ghost" id="zin">Zoom in</button>
+    <button type="button" class="ghost" id="zout">Zoom out</button>
+    <button type="button" class="ghost" id="zfit">Fit all</button>
+    <button type="button" class="ghost" id="mlock">Lock map</button>
+    <button type="button" class="ghost" id="mclear">Clear map</button>
+  </div>
+  <canvas id="map" aria-label="Map of your rides"></canvas>
+  <p class="note" id="mapnote" style="margin-top:8px"></p>
+  
+  
+  <p class="note">Removing a ride takes its distance off the total and off every part (never below zero), so if you replaced a part after that ride, check its bar. Your data is saved in this browser only. Clearing browser data or switching devices starts you from zero. The replacement distances are rough starting points, so check your manufacturer’s advice.</p>
+</main>
+<div class="modal" id="welcome" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="wtitle">
+    <h2 id="wtitle">Welcome! Create your profile</h2>
+    <p>Set up your name and your first bike so the tracker is yours. Your profile and rides are saved on this device. There are no passwords, so use Backup in Settings to keep a copy.</p>
+    <label for="wName">Your name</label>
+    <input id="wName" type="text" maxlength="30" placeholder="Optional">
+    <label for="wBike">Your first bike</label>
+    <input id="wBike" type="text" maxlength="40" placeholder="e.g. Road bike">
+    <div class="row2" style="margin-top:16px"><button type="button" id="wGo">Create profile</button><button type="button" class="ghost" id="wSkip">Skip for now</button></div>
+  </div>
+</div>
+<script>
+var KEY="bike-tracker-v1";
+var defaults={total:0,rides:[],parts:[
+ {id:1,name:"Chain",interval:3500,km:0},
+ {id:2,name:"Tyres",interval:5000,km:0},
+ {id:3,name:"Brake pads",interval:3000,km:0},
+ {id:4,name:"Cassette",interval:10000,km:0},
+ {id:5,name:"Bar tape",interval:5000,km:0}]};
+function freshStore(){var d=JSON.parse(JSON.stringify(defaults));d.id=1;d.name='My bike';return {v:2,active:1,bikes:[d]};}
+function loadStore(){
+  try{var s=localStorage.getItem(KEY);if(s){var o=JSON.parse(s);if(o&&o.bikes&&o.bikes.length)return o;if(o&&o.parts){o.id=1;o.name='My bike';return {v:2,active:1,bikes:[o]};}}}catch(e){}
+  return freshStore();
+}
+var store=loadStore();
+function curBike(){return store.bikes.filter(function(b){return b.id===store.active;})[0]||store.bikes[0];}
+var state=curBike();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
+function fmt(n){return Math.round(n*10)/10;}
+var SRC={
+ brr:{n:'Bicycle Rolling Resistance: GP 5000 endurance test',u:'https://www.bicyclerollingresistance.com/specials/grand-prix-5000-endurance-test'},
+ mv:{n:'Mat\u00e9riel-V\u00e9lo product page',u:'https://www.materiel-velo.com/gb/1870215-continental-grand-prix-5000-s-tr-road-bike-tyre.html'},
+ ca:{n:'Cycling About: chain durability tests',u:'https://www.cyclingabout.com/?p=30724'},
+ shc:{n:'Shimano: when to replace your chain',u:'https://bike.shimano.com/en-US/information/news/easy-upgrades-for-your-bike.html'},
+ shs:{n:'Shimano service tips',u:'https://bike.shimano.com/en-US/service-upgradeparts/service-tips.html'},
+ shp:{n:'Shimano service tips (brake pads)',u:'https://bike.shimano.com/en-EU/service-upgradeparts/service-tips.html'},
+ dec:{n:'Decathlon: cassette guidance',u:'https://decathlon.ie/p/352869-293330-road-bike-rcr-pro-shimano-ultegra-di2-with-power-sensor-raw-carbon.html'},
+ dec2:{n:'Decathlon: chain guidance',u:'https://www.decathlon.mt/p/356620-539868-sram-rival-axs-e1-2x12v-s-road-bike-power-meter-rcr-white.html'}
+};
+var TIPC='A chain checker tool (roughly S$10-20 at a bike shop) gives the real answer. Treat the km figure as a reminder to check.';
+// Figures below were researched from the sources listed on each result. Only parts with a source are included.
+var DB=[
+ {part:'Tyre',name:'Continental Grand Prix 5000 (including S TR)',w:5,all:[/(gp|grand\s*prix)\s*5000|conti\w*\s*5000/],km:6000,
+  facts:['Continental does not publish a lifespan in km for this tyre.',
+   'Independent endurance test: after 6,000 km the 28 mm front tyre was barely worn (tread projected to last about 20,000 km) and the 32 mm rear was projected at about 10,000 km. The rider weighed about 75 kg on mostly flat, dry roads, so heavier or hillier riding will wear tyres faster.',
+   'In the same test the rear tyre\u2019s rolling resistance rose about 20% by 4,000 km, so it gets slower before the tread runs out.',
+   'Owner reports range from about 1,800 km (with 7 flats) to about 9,000 km (no flats). One retailer lists about 4,000 km.'],
+  tip:'6,000 km is a middle figure for a rear tyre. Replace sooner if the wear marker is nearly gone, the tread goes flat, or the casing is cut.',src:['brr','mv']},
+ {part:'Chain',name:'Shimano LG500 chain (11-speed)',w:5,all:[/lg\s*-?500/],km:4300,
+  facts:['Independent test: about 4,300 km before 0.5% stretch, the longest of seven 11-speed chains tested, with slightly more drag than the others.'],tip:TIPC,src:['ca']},
+ {part:'Chain',name:'Shimano 12-speed chain',w:4,all:[/chain(?!ring)/,/shimano/,/12/],km:4050,
+  facts:['Independent test of a Dura-Ace 12-speed chain: about 4,050 km before 0.5% stretch.','Shimano advises replacing a chain once a wear tool reads between 0.5 and 0.75.','Other Shimano 12-speed chains were not in that test, so treat this as a starting point.'],tip:TIPC,src:['ca','shc']},
+ {part:'Chain',name:'SRAM Force / Red / Eagle 12-speed chain',w:4,all:[/chain(?!ring)/,/sram/,/force|red|axs|eagle|x0|xx/],km:7000,
+  facts:['Independent test: about 7,000 km before 0.5% stretch for SRAM Force/Red AXS and X0/XX Eagle 12-speed chains.'],tip:TIPC,src:['ca']},
+ {part:'Chain',name:'Shimano chain (11-speed)',w:3,all:[/chain(?!ring)/,/shimano/],km:2900,
+  facts:['Independent test of a Dura-Ace 11-speed chain: about 2,900 km before 0.5% stretch.','Shimano advises replacing a chain once a wear tool reads between 0.5 and 0.75.','Forum riders report roughly 2,400 km on 11-speed chains with careful cleaning.'],tip:TIPC,src:['ca','shc']},
+ {part:'Chain',name:'SRAM road chain (11-speed)',w:3,all:[/chain(?!ring)/,/sram/],km:2800,
+  facts:['Independent test of a SRAM PC1190 11-speed road chain: about 2,800 km before 0.5% stretch.','SRAM\u2019s 12-speed Force/Red chains tested much longer, so type the model for a closer figure.'],tip:TIPC,src:['ca']},
+ {part:'Chain',name:'Campagnolo chain (11-speed)',w:3,all:[/chain(?!ring)/,/campag|campy/],km:2900,
+  facts:['Independent test of a Campagnolo Record 11-speed chain: about 2,900 km before 0.5% stretch.'],tip:TIPC,src:['ca']},
+ {part:'Chain',name:'KMC chain (11-speed)',w:3,all:[/chain(?!ring)/,/kmc/],km:1700,
+  facts:['Independent test of a KMC X11E 11-speed chain: about 1,700 km, the shortest of seven chains tested. Other KMC models may last longer.'],tip:TIPC,src:['ca']},
+ {part:'Chain',name:'Chain (general guidance)',w:1,all:[/chain(?!ring)/],km:3000,
+  facts:['Across seven 11-speed chains in one independent test the average was about 3,030 km before 0.5% stretch.','Decathlon says a well-maintained chain averages about 5,000 km.','Type the brand and number of speeds for a closer figure.'],tip:TIPC,src:['ca','dec2']},
+ {part:'Cassette',name:'Cassette (general guidance)',w:1,all:[/cassette/],km:10000,
+  facts:['Decathlon says the average cassette lasts 10,000 to 12,000 km.','Shimano notes that keeping the chain clean and lubed is key to cassette lifespan.'],tip:'Replace chains on time and the cassette lasts longer.',src:['dec','shs']},
+ {part:'Brake pads',name:'Shimano brake pads',w:3,all:[/pad|brake/,/shimano/],km:null,
+  facts:['Shimano\u2019s service tips say to replace brake pads once they are worn down to 0.5 mm of thickness.','Pad life varies too much with weather, riding style and pad type for a reliable km figure, so none is given.'],tip:'Check pad thickness by eye every few weeks.',src:['shp']}
+];
+function lookup(q){var s=(q||'').toLowerCase(),best=null;DB.forEach(function(e){if(e.all.every(function(r){return r.test(s);})&&(!best||e.w>best.w))best=e;});return best;}
+function suggest(name,brand){var e=lookup((brand||'')+' '+(name||''));return e&&e.km?{km:e.km,label:e.name}:null;}
+var STOP={chain:1,chains:1,tyre:1,tyres:1,tire:1,tires:1,speed:1,road:1,bike:1,the:1,a:1,my:1,pad:1,pads:1,brake:1,brakes:1,cassette:1,'8':1,'9':1,'10':1,'11':1,'12':1,s:1,sp:1,dura:1,ace:1,record:1,pc1190:1,x11e:1,lg500:1};
+var TYRE=/tyre|tire|tubeless|clincher|schwalbe|michelin|vittoria|pirelli|continental|specialized|goodyear|hutchinson|maxxis|panaracer|\bgp\b|pro one|corsa|power cup/;
+function tokens(q){return (q||'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);}
+function extras(q,e){return tokens(q).filter(function(t){return !STOP[t]&&!e.all.some(function(r){return r.test(t);});});}
+function cands(q){var tk=tokens(q).filter(function(t){return !STOP[t];}),out=[];DB.forEach(function(e){if(e.w>1&&tk.some(function(t){return e.all.some(function(r){return r.test(t);});}))out.push(e);});return out;}
+function noMatch(q,cs,box){
+  var c=document.createElement('div');c.className='rc';
+  var p=document.createElement('p');
+  p.textContent=cs.length?'I couldn\u2019t find that exact part. Did you mean one of these?':'I don\u2019t have sourced numbers for \u201c'+q.trim()+'\u201d, which is normal for rare or lesser-known parts. You can still add it with your own distance, find it for sale, or check your saved links. Or tap an example:';
+  c.appendChild(p);
+  var row=document.createElement('div');row.className='chips';
+  (cs.length?cs.map(function(e){return e.name;}):['Continental GP 5000','Shimano chain','SRAM Force chain','Cassette']).forEach(function(nm){
+    var b=document.createElement('button');b.type='button';b.className='ghost';b.textContent=nm;
+    b.onclick=function(){document.getElementById('q').value=nm;showLookup(nm);};
+    row.appendChild(b);
+  });
+  c.appendChild(row);extraActions(q,c);box.appendChild(c);
+}
+function showLookup(q){
+  var box=document.getElementById('qres');box.innerHTML='';
+  if(!q.trim())return;
+  var orig=q.trim(),fx=fixTypos(orig),lead=fx!==orig.toLowerCase()?'Showing results for \u201c'+fx+'\u201d.':'';
+  if(fx!==orig.toLowerCase())q=fx;
+  var e=lookup(q),note='';
+  if(e){
+    if(e.w<5&&extras(q,e).length)note='I couldn\u2019t find \u201c'+q.trim()+'\u201d exactly, but here is something close. Treat it as a rough guide.';
+  }else if(TYRE.test(q.toLowerCase())){
+    e=DB[0];note='I couldn\u2019t find that tyre. The closest I have is the Continental GP 5000, another performance road tyre. It is a different tyre, so treat this as a rough guide only.';
+  }else{noMatch(q,cands(q),box);return;}
+  showCard(q,e,(lead+' '+note).trim(),box);
+}
+function showCard(q,e,note,box){
+  var c=document.createElement('div');c.className='rc';
+  c.innerHTML='<h3></h3><p class="top"></p><ul></ul><p class="tip"></p><p class="srcs">Sources: </p>';
+  c.querySelector('h3').textContent=e.name;
+  c.querySelector('.top').innerHTML=e.km?'<b>Suggested: replace every '+e.km.toLocaleString()+' km</b>':'<b>No reliable km figure. Check wear by eye instead.</b>';
+  var ul=c.querySelector('ul');e.facts.forEach(function(f){var li=document.createElement('li');li.textContent=f;ul.appendChild(li);});
+  c.querySelector('.tip').textContent=e.tip||'';
+  var sp=c.querySelector('.srcs');
+  e.src.forEach(function(k,i){var a=document.createElement('a');a.href=SRC[k].u;a.target='_blank';a.rel='noopener';a.textContent=SRC[k].n;if(i)sp.appendChild(document.createTextNode('; '));sp.appendChild(a);});
+  var b=document.createElement('button');b.textContent=e.km?'Add to my parts':'Add to my parts (set your own distance)';
+  b.onclick=function(){addPart({id:Date.now(),name:e.part,brand:q.trim(),interval:e.km||3000,km:0});box.innerHTML='';document.getElementById('q').value='';};
+  if(note){var np=document.createElement('p');np.className='note2';np.textContent=note;c.insertBefore(np,c.firstChild);}
+  c.appendChild(b);extraActions(q,c,true);box.appendChild(c);
+}
+function render(){
+  renderTabs();
+  var al=state.parts.filter(function(p){return p.km>=p.interval*0.7;}).map(function(p){return p.name+(p.km>=p.interval?' (replace now)':' (plan to replace)');});
+  var ae=document.getElementById('alert');ae.textContent=al.length?'Needs attention: '+al.join(', '):'';ae.hidden=!al.length;
+  var lm=document.getElementById('logMsg');
+  if(!state.rides.length){lm.textContent='Start here: type how far you rode and tap Log ride.';}else if(lm.textContent.indexOf('Start here')===0){lm.textContent='';}
+  document.getElementById("total").textContent=fmt(state.total);
+  var box=document.getElementById("parts");box.innerHTML="";
+  state.parts.forEach(function(p){
+    var pct=p.km/p.interval,left=p.interval-p.km;
+    var col=pct>=1?"var(--bad)":pct>=0.7?"var(--warn)":"var(--ok)";
+    var txt=pct>=1?"Replace now":pct>=0.7?"Plan to replace":"Good";
+    var d=document.createElement("div");d.className="part";
+    d.innerHTML='<div class="row"><span class="name"></span><span class="status" style="color:'+col+'">'+txt+'</span></div>'+
+      '<input class="bi" placeholder="Brand / model (optional)" aria-label="Brand or model">'+
+      '<div class="bar"><div class="fill" style="width:'+Math.min(100,pct*100)+'%;background:'+col+'"></div></div>'+
+      '<div class="meta"><span>'+fmt(p.km)+' of '+p.interval+' km</span><span>'+(left>0?fmt(left)+' km left':fmt(-left)+' km over')+'</span></div>'+
+      '<div class="set"><label>Replace every <input class="ri" type="number" min="1" inputmode="numeric"> km</label><label>Km on part <input class="ki" type="number" min="0" step="0.1" inputmode="decimal"></label></div>'+
+      '<div class="sug"></div>'+
+      '<div class="acts"><button class="ghost">Mark replaced</button><button class="link">Remove</button><button class="link">Find online</button></div>';
+    d.querySelector(".name").textContent=p.name;
+    var bi=d.querySelector(".bi");bi.value=p.brand||"";
+    bi.oninput=function(){p.brand=bi.value;save();sug();};
+    var b=d.querySelectorAll("button");
+    b[0].onclick=function(){p.km=0;save();render();};
+    b[1].onclick=function(){
+      if(b[1].dataset.sure){state.parts=state.parts.filter(function(x){return x!==p;});save();render();}
+      else{b[1].dataset.sure=1;b[1].textContent="Tap again to remove";}
+    };
+    var ri=d.querySelector(".ri"),ki=d.querySelector(".ki"),s=d.querySelector(".sug");
+    ri.value=p.interval;ki.value=fmt(p.km);
+    ri.onchange=function(){var v=parseInt(ri.value,10);if(v>0){p.interval=v;save();render();}};
+    ki.onchange=function(){var v=parseFloat(ki.value);if(v>=0){p.km=v;save();render();}};
+    function sug(){
+      s.innerHTML="";
+      var sg=suggest(p.name,p.brand);
+      if(sg&&sg.km!==p.interval){
+        var sb=document.createElement("button");
+        sb.className="ghost";sb.textContent="Use "+sg.km+" km ("+sg.label+")";
+        sb.onclick=function(){p.interval=sg.km;save();render();};
+        s.appendChild(sb);
+      }
+    }
+    sug();
+    b[2].onclick=function(){openFinder(((p.brand||'')+' '+p.name).trim());};
+    box.appendChild(d);
+  });
+  var sel=document.getElementById("rmSel");sel.innerHTML="";
+  if(!state.rides.length){var o0=document.createElement("option");o0.value="";o0.textContent="No rides logged yet";sel.appendChild(o0);}
+  for(var i=state.rides.length-1;i>=0;i--){var r=state.rides[i],o=document.createElement("option");o.value=i;o.textContent=(r.km<0?"Correction: ":"")+r.date+": "+fmt(r.km)+" km";sel.appendChild(o);}
+}
+document.getElementById("logForm").onsubmit=function(e){
+  e.preventDefault();
+  var km=parseFloat(document.getElementById("km").value);
+  if(!(km>0))return;
+  state.total+=km;
+  var due=[];state.parts.forEach(function(p){var was=p.km/p.interval;p.km+=km;if(was<1&&p.km>=p.interval)due.push(p.name);});
+  var bk=state,rr={date:new Date().toLocaleDateString(),km:km};bk.rides.push(rr);
+  logMsg('Logged '+fmt(km)+' km.'+(due.length?' Time to replace: '+due.join(', ')+'.':''),function(){var i=bk.rides.indexOf(rr);if(i<0)return;bk.rides.splice(i,1);bk.total=Math.max(0,bk.total-km);bk.parts.forEach(function(p){p.km=Math.max(0,p.km-km);});save();render();logMsg('Undone.');});
+  document.getElementById("km").value="";
+  save();render();
+};
+var rmP=document.getElementById("rmPanel");
+document.getElementById("rmBtn").onclick=function(){rmP.hidden=!rmP.hidden;};
+document.getElementById("rmCancel").onclick=function(){rmP.hidden=true;};
+document.getElementById("rmGo").onclick=function(){
+  var v=document.getElementById("rmSel").value;
+  if(v==="")return;
+  var i=parseInt(v,10),r=state.rides[i];
+  if(!r)return;
+  state.total=Math.max(0,state.total-r.km);
+  state.parts.forEach(function(p){p.km=Math.max(0,p.km-r.km);});
+  state.rides.splice(i,1);rmP.hidden=true;save();render();
+};
+document.getElementById("addForm").onsubmit=function(e){
+  e.preventDefault();
+  var n=document.getElementById("pname").value.trim(),i=parseInt(document.getElementById("pint").value,10);
+  if(!n||!(i>0))return;
+  addPart({id:Date.now(),name:n,brand:document.getElementById("pbrand").value.trim(),interval:i,km:0});
+  document.getElementById("pname").value="";document.getElementById("pbrand").value="";document.getElementById("pint").value="";
+  save();render();
+};
+render();
+
+var MKEY='bike-tracker-routes-v1',map={color:'#0f6b6b',routes:[]},view=null,kx=1,drag=null;
+function enc(pts){var o=[],pa=0,po=0;pts.forEach(function(p){var a=Math.round(p[0]*1e5),b=Math.round(p[1]*1e5);o.push(a-pa,b-po);pa=a;po=b;});return o;}
+function dec(a){var pts=[],la=0,lo=0;for(var i=0;i<a.length;i+=2){la+=a[i];lo+=a[i+1];pts.push([la/1e5,lo/1e5]);}return pts;}
+function msave(){try{localStorage.setItem(MKEY,JSON.stringify({color:map.color,r:map.routes.map(enc)}));return true;}catch(e){return false;}}
+try{var ms=localStorage.getItem(MKEY);if(ms){var mo=JSON.parse(ms);map.color=mo.color||map.color;map.routes=mo.r.map(dec);}}catch(e){}
+function rsig(r){return r[0].join()+'|'+r[r.length-1].join()+'|'+r.length;}
+function mnote(t){document.getElementById('mapnote').textContent=t;}
+function summary(){mnote(map.routes.length?map.routes.length+' routes drawn. Lighter lines were ridden once; the more often you rode a stretch, the darker it gets.':'No routes yet. Add GPX files to draw where you\u2019ve ridden.');}
+var cv=document.getElementById('map');
+function fit(){
+  if(!map.routes.length){view=null;return;}
+  kx=Math.cos(map.routes[0][0][0]*Math.PI/180);
+  var a=1e9,b=-1e9,c=1e9,d=-1e9;
+  map.routes.forEach(function(r){r.forEach(function(p){var x=p[1]*kx,y=-p[0];if(x<a)a=x;if(x>b)b=x;if(y<c)c=y;if(y>d)d=y;});});
+  var w=Math.max(b-a,1e-4),h=Math.max(d-c,1e-4);
+  view={cx:(a+b)/2,cy:(c+d)/2,s:Math.min(cv.clientWidth/w,cv.clientHeight/h)*0.9};
+}
+function draw(){
+  var dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  cv.width=W*dpr;cv.height=H*dpr;
+  var g=cv.getContext('2d');g.scale(dpr,dpr);
+  g.fillStyle='#eef2ef';g.fillRect(0,0,W,H);
+  if(!view){g.fillStyle='#5d6e6c';g.font='16px Barlow,sans-serif';g.textAlign='center';g.fillText('Your rides will appear here',W/2,H/2);return;}
+  g.strokeStyle=map.color;g.globalAlpha=0.28;g.lineWidth=3;g.lineJoin='round';g.lineCap='round';
+  map.routes.forEach(function(r){
+    g.beginPath();
+    r.forEach(function(p,i){var x=(p[1]*kx-view.cx)*view.s+W/2,y=(-p[0]-view.cy)*view.s+H/2;if(i){g.lineTo(x,y);}else{g.moveTo(x,y);}});
+    g.stroke();
+  });
+}
+function zoom(f,mx,my){
+  if(!view)return;
+  var W=cv.clientWidth,H=cv.clientHeight,wx=(mx-W/2)/view.s+view.cx,wy=(my-H/2)/view.s+view.cy;
+  view.s*=f;view.cx=wx-(mx-W/2)/view.s;view.cy=wy-(my-H/2)/view.s;draw();
+}
+cv.addEventListener('wheel',function(e){e.preventDefault();var r=cv.getBoundingClientRect();zoom(e.deltaY<0?1.25:0.8,e.clientX-r.left,e.clientY-r.top);},{passive:false});
+cv.onpointerdown=function(e){if(mapLocked&&e.pointerType==='touch')return;drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing';};
+cv.onpointermove=function(e){if(!drag||!view)return;view.cx-=(e.clientX-drag[0])/view.s;view.cy-=(e.clientY-drag[1])/view.s;drag=[e.clientX,e.clientY];draw();};
+cv.onpointerup=cv.onpointercancel=function(){drag=null;cv.style.cursor='grab';};
+document.getElementById('zin').onclick=function(){zoom(1.4,cv.clientWidth/2,cv.clientHeight/2);};
+document.getElementById('zout').onclick=function(){zoom(0.7,cv.clientWidth/2,cv.clientHeight/2);};
+document.getElementById('zfit').onclick=function(){fit();draw();};
+var col=document.getElementById('mapcol');col.value=map.color;
+col.oninput=function(){map.color=col.value;draw();};
+col.onchange=function(){msave();};
+var mc=document.getElementById('mclear');
+mc.onclick=function(){
+  if(mc.dataset.sure){map.routes=[];view=null;msave();draw();summary();mc.textContent='Clear map';delete mc.dataset.sure;}
+  else{mc.dataset.sure=1;mc.textContent='Tap again to clear';}
+};
+function addFiles(list){
+  var all=Array.prototype.slice.call(list),files=all.filter(function(f){return /\.gpx$/i.test(f.name);}),bad=all.length-files.length;
+  if(bad){document.getElementById('help').open=true;}
+  if(!files.length){mnote('That doesn\u2019t look like a ride file. Screenshots and photos have no location in them, so they can\u2019t go on the map. The steps in \u201cHow do I get my ride file?\u201d show how to get a GPX file.');return;}
+  Promise.all(files.map(function(f){return f.text();})).then(function(txts){
+    var seen={},added=0,dupes=0;
+    map.routes.forEach(function(r){seen[rsig(r)]=1;});
+    txts.forEach(function(t){
+      var doc=new DOMParser().parseFromString(t,'text/xml'),segs=doc.getElementsByTagName('trkseg');
+      for(var i=0;i<segs.length;i++){
+        var pts=[],last=null,tp=segs[i].getElementsByTagName('trkpt');
+        for(var j=0;j<tp.length;j++){
+          var la=parseFloat(tp[j].getAttribute('lat')),lo=parseFloat(tp[j].getAttribute('lon'));
+          if(isNaN(la)||isNaN(lo))continue;
+          if(!last||Math.abs(la-last[0])>0.0002||Math.abs(lo-last[1])>0.0002){last=[la,lo];pts.push(last);}
+        }
+        if(pts.length>1){var s=rsig(pts);if(seen[s]){dupes++;}else{seen[s]=1;map.routes.push(pts);added++;}}
+      }
+    });
+    document.getElementById('gpx').value='';
+    if(!added){mnote(dupes?'Those rides are already on the map.':'No routes found. Make sure the files are GPX activity files.');return;}
+    fit();draw();
+    if(msave()){summary();mnote('Added '+added+' ride'+(added>1?'s':'')+'. '+document.getElementById('mapnote').textContent+(dupes?' Skipped '+dupes+' already added.':'')+(bad?' Skipped '+bad+' that weren\u2019t GPX files.':''));}
+    else{mnote('Browser storage is full, so this map will not be kept after you close the page. Try clearing the map and adding fewer rides.');}
+  });
+};
+window.addEventListener('resize',draw);
+var dz=document.getElementById('dz');
+document.getElementById('gpx').onchange=function(e){addFiles(e.target.files);};
+['dragenter','dragover'].forEach(function(n){dz.addEventListener(n,function(e){e.preventDefault();dz.classList.add('over');});});
+['dragleave','drop'].forEach(function(n){dz.addEventListener(n,function(e){e.preventDefault();dz.classList.remove('over');});});
+dz.addEventListener('drop',function(e){addFiles(e.dataTransfer.files);});
+var qi=document.getElementById('q');
+document.getElementById('qgo').onclick=function(){showLookup(qi.value);};
+qi.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();showLookup(qi.value);}});
+fit();draw();summary();
+
+var PKEY='bike-tracker-prefs-v1',prefs={name:'',bike:'',theme:'auto',accent:''};
+try{var pj=localStorage.getItem(PKEY);if(pj)prefs=Object.assign(prefs,JSON.parse(pj));}catch(e){}
+function psave(){try{localStorage.setItem(PKEY,JSON.stringify(prefs));}catch(e){}}
+function applyPrefs(){
+  var r=document.documentElement;
+  if(prefs.theme==='auto'){r.removeAttribute('data-theme');}else{r.setAttribute('data-theme',prefs.theme);}
+  if(prefs.accent){r.style.setProperty('--ok',prefs.accent);}else{r.style.removeProperty('--ok');}
+  var n=prefs.name.trim(),b=(state.name||'').trim();
+  document.getElementById('title').textContent=n?n+'\u2019s bike tracker':'The Tracker';
+  document.getElementById('sub').textContent=b?'Tracking: '+b:'Log each ride and see which parts are due for replacement.';
+}
+var gear=document.getElementById('gear'),pn=document.getElementById('panel');
+var pfName=document.getElementById('pfName'),pfBike=document.getElementById('pfBike'),pfTheme=document.getElementById('pfTheme'),pfAccent=document.getElementById('pfAccent');
+var bkText=document.getElementById('bkText');
+function bkMsg(t){document.getElementById('bkMsg').textContent=t;}
+function closePanel(){pn.hidden=true;gear.setAttribute('aria-expanded','false');}
+function syncPanel(){pfName.value=prefs.name;pfBike.value=state.name||'';pfTheme.value=prefs.theme;pfAccent.value=prefs.accent||'#0f6b6b';col.value=map.color;}
+gear.onclick=function(){pn.hidden=!pn.hidden;gear.setAttribute('aria-expanded',String(!pn.hidden));};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pn.hidden){closePanel();gear.focus();}});
+document.addEventListener('click',function(e){if(!pn.hidden&&!pn.contains(e.target)&&!gear.contains(e.target))closePanel();});
+pfName.oninput=function(){prefs.name=pfName.value;psave();applyPrefs();};
+pfBike.oninput=function(){state.name=pfBike.value;save();renderTabs();applyPrefs();};
+pfTheme.onchange=function(){prefs.theme=pfTheme.value;psave();applyPrefs();};
+pfAccent.oninput=function(){prefs.accent=pfAccent.value;applyPrefs();};
+pfAccent.onchange=function(){psave();};
+document.getElementById('pfAccentReset').onclick=function(){prefs.accent='';psave();applyPrefs();pfAccent.value='#0f6b6b';};
+document.getElementById('bkShow').onclick=function(){
+  bkText.value=JSON.stringify({v:2,store:store,links:links,prefs:prefs,routes:map.routes.map(enc),mapColor:map.color});
+  bkText.focus();bkText.select();bkMsg('Copy all of this text and keep it somewhere safe.');
+};
+var rs=document.getElementById('bkRestore');
+rs.onclick=function(){
+  if(!rs.dataset.sure){rs.dataset.sure=1;rs.textContent='Tap again to replace my data';return;}
+  delete rs.dataset.sure;rs.textContent='Restore from text';
+  try{
+    var o=JSON.parse(bkText.value);
+    if(!o||!((o.store&&o.store.bikes)||(o.state&&o.state.parts)))throw new Error('bad');
+    if(o.store&&o.store.bikes){store=o.store;}else{o.state.id=1;o.state.name='My bike';store={v:2,active:1,bikes:[o.state]};}
+    state=curBike();save();
+    if(o.prefs){prefs=Object.assign({name:'',bike:'',theme:'auto',accent:''},o.prefs);psave();}
+    if(o.routes){map.routes=o.routes.map(dec);if(o.mapColor)map.color=o.mapColor;msave();fit();}
+    if(Array.isArray(o.links)){links=o.links;lsave();renderLinks();}
+    render();applyPrefs();syncPanel();draw();summary();bkMsg('Restored.');
+  }catch(err){bkMsg('That text isn\u2019t a valid backup, so nothing was changed.');}
+};
+var wp=document.getElementById('wipe');
+wp.onclick=function(){
+  if(!wp.dataset.sure){wp.dataset.sure=1;wp.textContent='Tap again to erase everything';return;}
+  delete wp.dataset.sure;wp.textContent='Erase all my data';
+  store=freshStore();state=curBike();save();map.routes=[];view=null;msave();render();draw();summary();links=[];lsave();renderLinks();bkMsg('All ride, part, map and saved-link data erased.');
+};
+syncPanel();applyPrefs();
+
+var adding=false;
+function renderTabs(){
+  var t=document.getElementById('tabs');t.innerHTML='';
+  store.bikes.forEach(function(b){
+    var el=document.createElement('button');el.type='button';el.className='tab';el.setAttribute('role','tab');
+    el.setAttribute('aria-selected',String(b.id===store.active));el.textContent=b.name||'Bike';
+    el.onclick=function(){store.active=b.id;state=curBike();adding=false;save();render();syncPanel();applyPrefs();};
+    t.appendChild(el);
+  });
+  if(adding){
+    var i=document.createElement('input');i.placeholder='Bike name';i.maxLength=40;i.setAttribute('aria-label','New bike name');
+    var ok=document.createElement('button');ok.type='button';ok.className='tab';ok.textContent='Add';
+    var go=function(){var nm=i.value.trim();if(!nm)return;var nb=JSON.parse(JSON.stringify(defaults));nb.id=Date.now();nb.name=nm;store.bikes.push(nb);store.active=nb.id;state=nb;adding=false;save();render();syncPanel();applyPrefs();};
+    ok.onclick=go;
+    i.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();go();}if(e.key==='Escape'){adding=false;renderTabs();}};
+    t.appendChild(i);t.appendChild(ok);setTimeout(function(){i.focus();},0);
+  }else{
+    var pl=document.createElement('button');pl.type='button';pl.className='tab';pl.textContent='+ Add bike';
+    pl.onclick=function(){adding=true;renderTabs();};t.appendChild(pl);
+  }
+}
+var delB=document.getElementById('delBike');
+delB.onclick=function(){
+  if(store.bikes.length<2){bkMsg('You need at least one bike.');return;}
+  if(!delB.dataset.sure){delB.dataset.sure=1;delB.textContent='Tap again to delete this bike';return;}
+  delete delB.dataset.sure;delB.textContent='Delete this bike';
+  store.bikes=store.bikes.filter(function(b){return b!==state;});store.active=store.bikes[0].id;state=curBike();save();render();syncPanel();applyPrefs();
+};
+function ptype(n){n=(n||'').toLowerCase();if(/tyre|tire/.test(n))return 'tyre';if(/chainring/.test(n))return 'chainring';if(/chain/.test(n))return 'chain';if(/cassette/.test(n))return 'cassette';if(/brake|pad/.test(n))return 'brake';if(/tape|grip/.test(n))return 'tape';return n.replace(/[^a-z]/g,'');}
+function ppos(n){n=(n||'').toLowerCase();return /front/.test(n)?'f':(/rear|back/.test(n)?'r':'');}
+function isDup(a,b){var x=ppos(a),y=ppos(b);return !!ptype(a)&&ptype(a)===ptype(b)&&!(x&&y&&x!==y);}
+function addMsg(t){document.getElementById('addMsg').textContent=t;}
+function addPart(p){
+  var dup=state.parts.filter(function(x){return isDup(x.name,p.name);}),box=document.getElementById('dupBox');
+  box.hidden=true;addMsg('');
+  if(!dup.length){state.parts.push(p);save();render();return;}
+  if(dup.every(function(x){return !(x.km>0)&&!(x.brand||'').trim();})){
+    state.parts=state.parts.filter(function(x){return dup.indexOf(x)<0;});state.parts.push(p);save();render();
+    addMsg('Replaced your empty \u201c'+dup[0].name+'\u201d with the new part.');return;
+  }
+  var d=dup[0];box.innerHTML='';
+  var t=document.createElement('p');
+  t.textContent='You already have \u201c'+d.name+'\u201d'+(d.brand?' ('+d.brand+')':'')+' with '+fmt(d.km)+' km on it. What should I do with the new part?';
+  box.appendChild(t);
+  var row=document.createElement('div');row.className='row2';
+  function btn(label,fn,ghost){var b=document.createElement('button');b.type='button';b.textContent=label;if(ghost)b.className='ghost';b.onclick=function(){box.hidden=true;fn();};row.appendChild(b);}
+  function repl(keep){return function(){state.parts=state.parts.filter(function(x){return dup.indexOf(x)<0;});if(keep)p.km=d.km;state.parts.push(p);save();render();addMsg('Replaced the old part.');};}
+  if(d.km>0)btn('Replace, keep its km',repl(true));
+  btn(d.km>0?'Replace, start at 0':'Replace it',repl(false));
+  btn('Keep both',function(){state.parts.push(p);save();render();},true);
+  btn('Cancel',function(){},true);
+  box.appendChild(row);box.hidden=false;
+}
+var wl=document.getElementById('welcome');
+if(!prefs.welcomed){wl.hidden=false;setTimeout(function(){document.getElementById('wName').focus();},0);}
+document.getElementById('wGo').onclick=function(){
+  prefs.name=document.getElementById('wName').value.trim();
+  var bn=document.getElementById('wBike').value.trim();if(bn){state.name=bn;save();}
+  prefs.welcomed=true;psave();wl.hidden=true;applyPrefs();syncPanel();render();
+};
+document.getElementById('wSkip').onclick=function(){prefs.welcomed=true;psave();wl.hidden=true;};
+function logMsg(t,undo){
+  var m=document.getElementById('logMsg');m.textContent=t+' ';
+  if(undo){var b=document.createElement('button');b.type='button';b.className='link';b.textContent='Undo';b.onclick=undo;m.appendChild(b);}
+}
+var ml=document.getElementById('mlock'),mapLocked=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+function setLock(){cv.classList.toggle('lock',mapLocked);ml.textContent=mapLocked?'Unlock map to move it':'Lock map to scroll page';}
+ml.onclick=function(){mapLocked=!mapLocked;setLock();};
+setLock();
+document.getElementById('closePanel').onclick=closePanel;
+var REG={sg:{shopee:'shopee.sg',lazada:'lazada.sg',amazon:'amazon.sg'},my:{shopee:'shopee.com.my',lazada:'lazada.com.my'},id:{shopee:'shopee.co.id',lazada:'lazada.co.id'},th:{shopee:'shopee.co.th',lazada:'lazada.co.th'},ph:{shopee:'shopee.ph',lazada:'lazada.com.ph'},vn:{shopee:'shopee.vn',lazada:'lazada.vn'},tw:{shopee:'shopee.tw'},other:{}};
+function shopLinks(q,r){
+  var e=encodeURIComponent(q),h=REG[r]||{},o=[];
+  if(h.shopee)o.push(['Shopee','https://'+h.shopee+'/search?keyword='+e]);
+  if(h.lazada)o.push(['Lazada','https://www.'+h.lazada+'/catalog/?q='+e]);
+  o.push(['Pinduoduo','https://mobile.yangkeduo.com/search_result.html?search_key='+e]);
+  o.push(['Taobao','https://s.taobao.com/search?q='+e]);
+  o.push(['AliExpress','https://www.aliexpress.com/wholesale?SearchText='+e]);
+  if(h.amazon)o.push(['Amazon','https://www.'+h.amazon+'/s?k='+e]);
+  o.push(['eBay','https://www.ebay.com/sch/i.html?_nkw='+e]);
+  o.push(['Google Shopping','https://www.google.com/search?tbm=shop&q='+e]);
+  o.push(['Google Images','https://www.google.com/search?tbm=isch&q='+e]);
+  return o;
+}
+function fillLinks(box,list){
+  box.innerHTML='';
+  list.forEach(function(s){var a=document.createElement('a');a.className='shop';a.href=s[1];a.target='_blank';a.rel='noopener';a.textContent=s[0];box.appendChild(a);});
+}
+var fq=document.getElementById('fq'),freg=document.getElementById('freg');
+function renderShops(){
+  var q=fq.value.trim(),box=document.getElementById('shops');
+  if(!q){box.innerHTML='';var p=document.createElement('p');p.className='hint';p.textContent='Type a part above to see shop links.';box.appendChild(p);return;}
+  fillLinks(box,shopLinks(q,freg.value));
+}
+function openFinder(q){var d=document.getElementById('finder');d.open=true;fq.value=q;renderShops();d.scrollIntoView({behavior:'smooth',block:'start'});}
+freg.value=prefs.region||'sg';
+fq.oninput=renderShops;
+freg.onchange=function(){prefs.region=freg.value;psave();renderShops();};
+fillLinks(document.getElementById('photoShops'),[['Google Lens (upload a photo)','https://lens.google.com/'],['Google Images (camera icon)','https://images.google.com/']]);
+
+var LKEY='bike-tracker-links-v1',links=[];
+try{var lj=localStorage.getItem(LKEY);if(lj)links=JSON.parse(lj)||[];}catch(e){}
+function lsave(){try{localStorage.setItem(LKEY,JSON.stringify(links));return true;}catch(e){return false;}}
+function shopOf(h){
+  h=h.replace(/^www\./,'');
+  var m=[['shopee','Shopee'],['lazada','Lazada'],['yangkeduo','Pinduoduo'],['pinduoduo','Pinduoduo'],['taobao','Taobao'],['tmall','Tmall'],['aliexpress','AliExpress'],['amazon','Amazon'],['ebay','eBay'],['carousell','Carousell']];
+  for(var i=0;i<m.length;i++){if(h.indexOf(m[i][0])>-1)return m[i][1];}
+  return h;
+}
+function thumb(file,cb){
+  var r=new FileReader();
+  r.onload=function(){var im=new Image();im.onload=function(){
+    var k=Math.min(1,160/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',0.7));
+  };im.onerror=function(){cb('');};im.src=r.result;};
+  r.onerror=function(){cb('');};r.readAsDataURL(file);
+}
+function lkMsg(t){document.getElementById('lkMsg').textContent=t;}
+function renderLinks(){
+  var q=document.getElementById('lkSearch').value.trim().toLowerCase(),box=document.getElementById('lkList');box.innerHTML='';
+  var shown=links.filter(function(l){return !q||[l.name,l.note,l.price,l.shop,l.host].join(' ').toLowerCase().indexOf(q)>-1;});
+  if(!shown.length){var p=document.createElement('p');p.className='hint';p.textContent=links.length?'Nothing matches that search.':'No saved links yet.';box.appendChild(p);return;}
+  shown.forEach(function(l){
+    var d=document.createElement('div');d.className='lk';
+    var im;if(typeof l.img==='string'&&l.img.indexOf('data:image/')===0){im=document.createElement('img');im.src=l.img;im.alt='';}else{im=document.createElement('div');im.className='ph';im.textContent='No photo';}
+    var b=document.createElement('div');b.className='lkb';
+    var h=document.createElement('h4');h.textContent=l.name||l.host;b.appendChild(h);
+    var m=document.createElement('p');m.textContent=(l.shop||'')+(l.price?' \u00b7 '+l.price:'');b.appendChild(m);
+    if(l.note){var n=document.createElement('p');n.textContent=l.note;b.appendChild(n);}
+    var row=document.createElement('div');row.className='row2';
+    if(/^https?:\/\//i.test(l.url||'')){var a=document.createElement('a');a.className='shop';a.href=l.url;a.target='_blank';a.rel='noopener';a.textContent='Open';row.appendChild(a);}
+    var rm=document.createElement('button');rm.type='button';rm.className='link';rm.textContent='Remove';
+    rm.onclick=function(){
+      if(!rm.dataset.sure){rm.dataset.sure=1;rm.textContent='Tap again to remove';return;}
+      links=links.filter(function(x){return x!==l;});lsave();renderLinks();
+    };
+    row.appendChild(rm);b.appendChild(row);d.appendChild(im);d.appendChild(b);box.appendChild(d);
+  });
+}
+document.getElementById('lkSearch').oninput=renderLinks;
+var KW=['shimano','sram','campagnolo','continental','schwalbe','michelin','vittoria','pirelli','specialized','maxxis','panaracer','hutchinson','cassette','chain','tyre','tire','brake','chainring','tubeless','clincher'];
+function lev(a,b){var m=[],i,j;for(i=0;i<=a.length;i++){m[i]=[i];}for(j=1;j<=b.length;j++){m[0][j]=j;}for(i=1;i<=a.length;i++){for(j=1;j<=b.length;j++){m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));}}return m[a.length][b.length];}
+function fixTypos(q){
+  return (q||'').toLowerCase().split(/(\s+)/).map(function(w){
+    if(w.length<4||/\s/.test(w)||/\d/.test(w)||KW.indexOf(w)>-1)return w;
+    for(var i=0;i<KW.length;i++){if(Math.abs(KW[i].length-w.length)<=1&&lev(w,KW[i])===1)return KW[i];}
+    return w;
+  }).join('').trim();
+}
+var TNAME={tyre:'Tyre',chain:'Chain',chainring:'Chainring',cassette:'Cassette',brake:'Brake pads',tape:'Bar tape'};
+function extraActions(q,c,small){
+  var row=document.createElement('div');row.className='row2';
+  function btn(t,fn){var b=document.createElement('button');b.type='button';b.className='ghost';b.textContent=t;b.onclick=fn;row.appendChild(b);}
+  if(!small)btn('Add it with my own distance',function(){
+    document.getElementById('pname').value=TNAME[ptype(q)]||'';
+    document.getElementById('pbrand').value=q.trim();
+    var pi=document.getElementById('pint');pi.focus();pi.scrollIntoView({block:'center',behavior:'smooth'});
+  });
+  btn('Find it for sale',function(){openFinder(q.trim());});
+  var ql=q.trim().toLowerCase(),n=links.filter(function(l){return [l.name,l.note,l.shop].join(' ').toLowerCase().indexOf(ql)>-1;}).length;
+  if(n)btn('See '+n+' saved link'+(n>1?'s':''),function(){var d=document.getElementById('links');d.open=true;document.getElementById('lkSearch').value=q.trim();renderLinks();d.scrollIntoView({behavior:'smooth',block:'start'});});
+  c.appendChild(row);
+}
+document.getElementById('lkForm').onsubmit=function(e){
+  e.preventDefault();
+  var raw=document.getElementById('lkUrl').value.trim(),m=raw.match(/https?:\/\/\S+/i),u=m?m[0]:raw;
+  if(!/^https?:\/\//i.test(u))u='https://'+u;
+  var url;
+  try{url=new URL(u);}catch(err){lkMsg('That doesn\u2019t look like a link. Paste the full product link.');return;}
+  if(!(url.protocol==='https:'||url.protocol==='http:')||url.hostname.indexOf('.')<0){lkMsg('That doesn\u2019t look like a link. Paste the full product link.');return;}
+  var name=document.getElementById('lkName').value.trim();
+  if(!name&&m){name=raw.replace(m[0],'').replace(/\s+/g,' ').trim().slice(0,80);}
+  if(!name)name=url.hostname.replace(/^www\./,'');
+  var item={id:Date.now(),url:url.href,host:url.hostname.replace(/^www\./,''),shop:shopOf(url.hostname),name:name,price:document.getElementById('lkPrice').value.trim(),note:document.getElementById('lkNote').value.trim(),img:''};
+  if(links.some(function(x){return x.url===item.url;})){lkMsg('You already saved that link.');return;}
+  var f=document.getElementById('lkPhoto').files[0];
+  function done(img){
+    item.img=img||'';links.unshift(item);
+    if(!lsave()){links.shift();lkMsg('Browser storage is full, so this link wasn\u2019t saved. Try removing some saved items or map data.');return;}
+    document.getElementById('lkForm').reset();lkMsg('Saved.');renderLinks();
+  }
+  if(f){thumb(f,done);}else{done('');}
+};
+renderLinks();
+renderShops();
+render();
+</script>
+</body>
+</html>
